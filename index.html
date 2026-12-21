@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#121410" media="(prefers-color-scheme: dark)" />
+  <title>VPS 价格换算</title>
+  <style>
+    :root {
+      --bg: #f4f1ea;
+      --ink: #1c1915;
+      --muted: #5e584e;
+      --card: #fffdf8;
+      --line: #e4ddd0;
+      --accent: #0f6b4c;
+      --accent-soft: #e5f4ed;
+      --warn: #9a3412;
+      --warn-soft: #fff1e8;
+      --shadow: 0 10px 30px rgba(48, 36, 18, 0.08);
+      --radius: 18px;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    html { background: var(--bg); color-scheme: light dark; }
+    body {
+      font-family: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif;
+      background:
+        radial-gradient(1200px 500px at 10% -10%, #fff7e8 0%, transparent 55%),
+        var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+      padding:
+        max(16px, env(safe-area-inset-top))
+        max(16px, env(safe-area-inset-right))
+        calc(96px + env(safe-area-inset-bottom))
+        max(16px, env(safe-area-inset-left));
+    }
+    main { max-width: 920px; margin: 0 auto; }
+    h1 {
+      font-size: clamp(1.35rem, 4.6vw, 1.7rem);
+      margin: 0 0 6px;
+      letter-spacing: 0.02em;
+      line-height: 1.25;
+    }
+    .lead {
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 0.98rem;
+      text-wrap: pretty;
+    }
+    section {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    h2 { font-size: 1.05rem; margin: 0 0 12px; }
+    .rates {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    label { display: block; font-size: 0.92rem; color: var(--muted); margin-bottom: 6px; line-height: 1.35; }
+    input, select {
+      width: 100%;
+      font: inherit;
+      font-size: 16px;
+      color: var(--ink);
+      background: #fff;
+      border: 1px solid #d5cdbf;
+      border-radius: 12px;
+      padding: 12px;
+      min-height: 48px;
+    }
+    input:focus, select:focus {
+      outline: 2px solid #0f6b4c55;
+      border-color: var(--accent);
+    }
+    .plans {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    .plan h3 { margin: 0 0 10px; font-size: 1rem; }
+    .fields { display: grid; gap: 10px; }
+    .hint, .error {
+      min-height: 1.3em;
+      margin: 8px 0 0;
+      font-size: 0.9rem;
+    }
+    .error { color: var(--warn); }
+    .results {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    .metric {
+      background: var(--accent-soft);
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+    .metric strong { display: block; font-size: 1.25rem; margin-top: 2px; }
+    .metric span { color: var(--muted); font-size: 0.86rem; }
+    .compare {
+      background: #16382c;
+      color: #f4fff9;
+      border-radius: 16px;
+      padding: 16px;
+    }
+    .compare p { margin: 0; }
+    .compare .big { font-size: 1.2rem; font-weight: 700; margin-top: 6px; }
+    .copy-btn {
+      display: block;
+      width: 100%;
+      margin-top: 14px;
+      min-height: 48px;
+      border: 0;
+      border-radius: 12px;
+      background: #f4fff9;
+      color: #16382c;
+      font: inherit;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .copy-btn:focus {
+      outline: 2px solid #8ee0bc;
+      outline-offset: 2px;
+    }
+    .copy-btn.copied {
+      background: #8ee0bc;
+      color: #0f3d2d;
+    }
+    .copy-status {
+      min-height: 1.3em;
+      margin: 8px 0 0;
+      color: #d7efe4;
+      font-size: 0.9rem;
+    }
+    .note { color: var(--muted); font-size: 0.86rem; margin: 10px 0 0; }
+    .hidden { display: none; }
+    .summary {
+      background: #16382c;
+      color: #f4fff9;
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+    .summary p { margin: 0; }
+    .summary .big { font-size: 1.15rem; font-weight: 700; margin-top: 4px; }
+    .summary .sub { margin-top: 6px; color: #d7efe4; }
+    @media (min-width: 720px) {
+      .plans, .results { grid-template-columns: 1fr 1fr; }
+      .rates { grid-template-columns: repeat(4, 1fr); }
+    }
+    @media (orientation: landscape) {
+      body {
+        padding-top: max(10px, env(safe-area-inset-top));
+        padding-bottom: calc(72px + env(safe-area-inset-bottom));
+      }
+      h1 { font-size: 1.28rem; }
+      .lead { margin-bottom: 10px; font-size: 0.92rem; }
+      section, .summary { margin-bottom: 10px; }
+      section { padding: 12px; }
+      .summary { padding: 12px 14px; }
+      .summary .big { font-size: 1.02rem; }
+    }
+    @media (orientation: landscape) and (min-width: 640px) {
+      .plans, .results { grid-template-columns: 1fr 1fr; }
+    }
+    @media (orientation: landscape) and (min-width: 860px) {
+      .rates { grid-template-columns: repeat(4, 1fr); }
+    }
+    .nowrap { white-space: nowrap; }
+    @media (max-width: 390px) {
+      .lead { font-size: 0.92rem; }
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #121410;
+        --ink: #f6f3ec;
+        --muted: #d2cbbd;
+        --card: #1d211c;
+        --line: #3a4036;
+        --accent: #8ee0bc;
+        --accent-soft: #1b3329;
+        --warn: #ffb4a2;
+        --warn-soft: #3a221c;
+        --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      }
+      body {
+        background:
+          radial-gradient(900px 420px at 10% -10%, #243028 0%, transparent 55%),
+          var(--bg);
+      }
+      input, select {
+        background: #141814;
+        border-color: #4a5246;
+        color: var(--ink);
+      }
+      .summary, .compare { background: #0f3d2d; color: #f4fff9; }
+      .summary .sub { color: #d5f3e4; }
+      .metric span { color: #d5f3e4; }
+      .metric strong { color: #f4fff9; }
+      .copy-btn { background: #f4fff9; color: #0f3d2d; }
+      .copy-btn.copied { background: #8ee0bc; color: #0f3d2d; }
+      .copy-status { color: #d5f3e4; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>VPS 价格换算</h1>
+    <p class="lead">把不同币种、不同付款周期的套餐，统一折成<span class="nowrap">人民币</span>的每月、每年、每天价格，并对比哪个更划算。</p>
+
+    <div id="summary" class="summary hidden">
+      <p id="summary-month"></p>
+      <p class="big" id="summary-save"></p>
+      <p class="sub" id="summary-detail"></p>
+    </div>
+
+    <section>
+      <h2>汇率（可改）</h2>
+      <div class="rates">
+        <div>
+          <label for="rate-USD">1 美元 = 人民币</label>
+          <input id="rate-USD" inputmode="decimal" value="7.2" />
+        </div>
+        <div>
+          <label for="rate-CNY">1 人民币 = 人民币</label>
+          <input id="rate-CNY" inputmode="decimal" value="1" />
+        </div>
+        <div>
+          <label for="rate-EUR">1 欧元 = 人民币</label>
+          <input id="rate-EUR" inputmode="decimal" value="7.8" />
+        </div>
+        <div>
+          <label for="rate-HKD">1 港币 = 人民币</label>
+          <input id="rate-HKD" inputmode="decimal" value="0.92" />
+        </div>
+      </div>
+      <p id="rate-error" class="error" role="alert"></p>
+    </section>
+
+    <div class="plans">
+      <section class="plan">
+        <h3>套餐一</h3>
+        <div class="fields">
+          <div>
+            <label for="price-1">价格</label>
+            <input id="price-1" inputmode="decimal" placeholder="例如 60" autocomplete="off" />
+          </div>
+          <div>
+            <label for="currency-1">币种</label>
+            <select id="currency-1">
+              <option value="USD">美元</option>
+              <option value="CNY">人民币</option>
+              <option value="EUR">欧元</option>
+              <option value="HKD">港币</option>
+            </select>
+          </div>
+          <div>
+            <label for="cycle-1">付款周期</label>
+            <select id="cycle-1">
+              <option value="1">月付</option>
+              <option value="3">季付</option>
+              <option value="6">半年付</option>
+              <option value="12" selected>年付</option>
+              <option value="24">两年付</option>
+              <option value="36">三年付</option>
+            </select>
+          </div>
+        </div>
+        <p id="error-1" class="error" role="alert"></p>
+      </section>
+
+      <section class="plan">
+        <h3>套餐二（可选）</h3>
+        <div class="fields">
+          <div>
+            <label for="price-2">价格</label>
+            <input id="price-2" inputmode="decimal" placeholder="例如 6" autocomplete="off" />
+          </div>
+          <div>
+            <label for="currency-2">币种</label>
+            <select id="currency-2">
+              <option value="USD">美元</option>
+              <option value="CNY">人民币</option>
+              <option value="EUR">欧元</option>
+              <option value="HKD">港币</option>
+            </select>
+          </div>
+          <div>
+            <label for="cycle-2">付款周期</label>
+            <select id="cycle-2">
+              <option value="1" selected>月付</option>
+              <option value="3">季付</option>
+              <option value="6">半年付</option>
+              <option value="12">年付</option>
+              <option value="24">两年付</option>
+              <option value="36">三年付</option>
+            </select>
+          </div>
+        </div>
+        <p id="error-2" class="error" role="alert"></p>
+      </section>
+    </div>
+
+    <section id="result-1" class="hidden">
+      <h2>套餐一折合</h2>
+      <div class="results">
+        <div class="metric"><span>每月</span><strong id="m1-month"></strong></div>
+        <div class="metric"><span>每年</span><strong id="m1-year"></strong></div>
+        <div class="metric"><span>每天</span><strong id="m1-day"></strong></div>
+      </div>
+    </section>
+
+    <section id="result-2" class="hidden">
+      <h2>套餐二折合</h2>
+      <div class="results">
+        <div class="metric"><span>每月</span><strong id="m2-month"></strong></div>
+        <div class="metric"><span>每年</span><strong id="m2-year"></strong></div>
+        <div class="metric"><span>每天</span><strong id="m2-day"></strong></div>
+      </div>
+    </section>
+
+    <section id="compare-wrap" class="hidden">
+      <h2>对比</h2>
+      <div class="compare">
+        <p id="compare-title"></p>
+        <p class="big" id="compare-save"></p>
+        <button type="button" id="copy-compare" class="copy-btn">复制对比结果</button>
+        <p id="copy-status" class="copy-status" role="status" aria-live="polite"></p>
+      </div>
+      <p class="note">比较按折合后的每年人民币计算。每天按每年金额除以 365 天。</p>
+    </section>
+  </main>
+
+  <script src="calc.js"></script>
+  <script>
+    const {
+      CURRENCY_NAME,
+      parseAmount,
+      formatCny,
+      formatOrigin,
+      convertPlan,
+      comparePlans
+    } = VpsCalc;
+
+    const els = {
+      rates: {
+        USD: document.getElementById("rate-USD"),
+        CNY: document.getElementById("rate-CNY"),
+        EUR: document.getElementById("rate-EUR"),
+        HKD: document.getElementById("rate-HKD")
+      },
+      rateError: document.getElementById("rate-error"),
+      plans: [1, 2].map((n) => ({
+        n,
+        price: document.getElementById("price-" + n),
+        currency: document.getElementById("currency-" + n),
+        cycle: document.getElementById("cycle-" + n),
+        error: document.getElementById("error-" + n),
+        result: document.getElementById("result-" + n),
+        month: document.getElementById("m" + n + "-month"),
+        year: document.getElementById("m" + n + "-year"),
+        day: document.getElementById("m" + n + "-day")
+      })),
+      compareWrap: document.getElementById("compare-wrap"),
+      compareTitle: document.getElementById("compare-title"),
+      compareSave: document.getElementById("compare-save"),
+      copyCompare: document.getElementById("copy-compare"),
+      copyStatus: document.getElementById("copy-status"),
+      summary: document.getElementById("summary"),
+      summaryMonth: document.getElementById("summary-month"),
+      summarySave: document.getElementById("summary-save"),
+      summaryDetail: document.getElementById("summary-detail")
+    };
+
+    function readRates() {
+      const rates = {};
+      for (const code of ["USD", "CNY", "EUR", "HKD"]) {
+        const parsed = parseAmount(els.rates[code].value, "汇率不能留空。");
+        if (!parsed.ok) return { ok: false, message: CURRENCY_NAME[code] + "汇率：" + parsed.message };
+        if (parsed.value === 0) return { ok: false, message: CURRENCY_NAME[code] + "汇率必须大于 0。" };
+        rates[code] = parsed.value;
+      }
+      return { ok: true, rates };
+    }
+
+    function convertPlanFromForm(plan, rates) {
+      return convertPlan({
+        n: plan.n,
+        price: plan.price.value,
+        currency: plan.currency.value,
+        cycle: plan.cycle.value
+      }, rates);
+    }
+
+    function renderPlan(plan, data) {
+      plan.error.textContent = "";
+      if (!data || data.skipped) {
+        plan.result.classList.add("hidden");
+        return;
+      }
+      if (!data.ok) {
+        plan.error.textContent = data.message;
+        plan.result.classList.add("hidden");
+        return;
+      }
+      plan.result.classList.remove("hidden");
+      plan.month.textContent = formatCny(data.monthlyCny) + "（" + formatOrigin(data.monthlyOrigin, data.currency) + "）";
+      plan.year.textContent = formatCny(data.yearlyCny) + "（" + formatOrigin(data.yearlyOrigin, data.currency) + "）";
+      plan.day.textContent = formatCny(data.dailyCny) + "（" + formatOrigin(data.dailyOrigin, data.currency) + "）";
+    }
+
+    function renderSummary(a, b) {
+      if (!a || !a.ok) {
+        els.summary.classList.add("hidden");
+        els.summaryMonth.textContent = "";
+        els.summarySave.textContent = "";
+        els.summaryDetail.textContent = "";
+        return;
+      }
+      els.summary.classList.remove("hidden");
+      els.summaryMonth.textContent = "套餐一折合每月 " + formatCny(a.monthlyCny) + "（" + a.monthlyOrigin.toFixed(2) + " " + CURRENCY_NAME[a.currency] + "）。";
+      els.summaryDetail.textContent = "套餐一折合每年 " + formatCny(a.yearlyCny) + "，每天 " + formatCny(a.dailyCny) + "。";
+      if (b && b.ok) {
+        els.summarySave.textContent = els.compareSave.textContent;
+      } else {
+        els.summarySave.textContent = "再填写套餐二，即可比较哪个更划算。";
+      }
+    }
+
+    let lastCopyText = "";
+    let copyResetTimer = 0;
+
+    function resetCopyFeedback() {
+      if (copyResetTimer) {
+        clearTimeout(copyResetTimer);
+        copyResetTimer = 0;
+      }
+      els.copyCompare.textContent = "复制对比结果";
+      els.copyCompare.classList.remove("copied");
+      els.copyStatus.textContent = "";
+    }
+
+    function renderCompare(a, b) {
+      const result = comparePlans(a, b);
+      if (!result.ready) {
+        els.compareWrap.classList.add("hidden");
+        els.compareTitle.textContent = "";
+        els.compareSave.textContent = "";
+        lastCopyText = "";
+        resetCopyFeedback();
+        return;
+      }
+      els.compareWrap.classList.remove("hidden");
+      els.compareTitle.textContent = result.title;
+      els.compareSave.textContent = result.save;
+      if (lastCopyText !== result.copyText) {
+        lastCopyText = result.copyText;
+        resetCopyFeedback();
+      }
+    }
+
+    function fallbackCopy(text) {
+      const area = document.createElement("textarea");
+      area.value = text;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed";
+      area.style.left = "-9999px";
+      document.body.appendChild(area);
+      area.select();
+      area.setSelectionRange(0, area.value.length);
+      let ok = false;
+      try {
+        ok = document.execCommand("copy");
+      } catch (err) {
+        ok = false;
+      }
+      document.body.removeChild(area);
+      return ok;
+    }
+
+    async function copyCompareResult() {
+      if (!lastCopyText) return;
+      let copied = false;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+          await navigator.clipboard.writeText(lastCopyText);
+          copied = true;
+        } catch (err) {
+          copied = false;
+        }
+      }
+      if (!copied) copied = fallbackCopy(lastCopyText);
+      if (copyResetTimer) clearTimeout(copyResetTimer);
+      if (copied) {
+        els.copyCompare.textContent = "已复制";
+        els.copyCompare.classList.add("copied");
+        els.copyStatus.textContent = "对比结论已复制，可以直接发给朋友。";
+      } else {
+        els.copyCompare.textContent = "复制对比结果";
+        els.copyCompare.classList.remove("copied");
+        els.copyStatus.textContent = "复制失败，请长按对比结果手动复制。";
+      }
+      copyResetTimer = setTimeout(resetCopyFeedback, 2200);
+    }
+
+    function recalc() {
+      const rateState = readRates();
+      els.rateError.textContent = rateState.ok ? "" : rateState.message;
+      const computed = els.plans.map((plan) => {
+        if (!rateState.ok) {
+          plan.error.textContent = "";
+          plan.result.classList.add("hidden");
+          return null;
+        }
+        const data = convertPlanFromForm(plan, rateState.rates);
+        renderPlan(plan, data);
+        return data;
+      });
+      const second = computed[1] && computed[1].skipped ? null : computed[1];
+      renderCompare(computed[0], second);
+      renderSummary(computed[0], second);
+    }
+
+    function applyQuery() {
+      const q = new URLSearchParams(location.search);
+      const map = [
+        ["p1", "price-1"], ["c1", "currency-1"], ["y1", "cycle-1"],
+        ["p2", "price-2"], ["c2", "currency-2"], ["y2", "cycle-2"],
+        ["usd", "rate-USD"], ["cny", "rate-CNY"], ["eur", "rate-EUR"], ["hkd", "rate-HKD"]
+      ];
+      for (const [key, id] of map) {
+        if (q.has(key)) document.getElementById(id).value = q.get(key);
+      }
+    }
+
+    applyQuery();
+    document.querySelectorAll("input, select").forEach((el) => {
+      el.addEventListener("input", recalc);
+      el.addEventListener("change", recalc);
+    });
+    els.copyCompare.addEventListener("click", copyCompareResult);
+    recalc();
+  </script>
+</body>
+</html>
